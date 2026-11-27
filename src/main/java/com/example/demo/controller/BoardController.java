@@ -47,7 +47,7 @@ public class BoardController {
 
         if (writer == null || password == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                                 .body("작성자와 비밀번호를 모두 입력해주세요.");
+                                 .body("비밀번호를 입력해주세요.");
         }
 
         String result = boardService.deleteBoardWithRateLimit(id, writer, password);
@@ -59,7 +59,7 @@ public class BoardController {
 
         if ("FORBIDDEN".equals(result)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN) // 403 상태 코드
-                                 .body("작성자 또는 비밀번호가 일치하지 않습니다.");
+                                 .body("비밀번호가 일치하지 않습니다.");
         }
 
         return ResponseEntity.ok("삭제되었습니다.");
