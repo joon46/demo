@@ -40,18 +40,28 @@ public class BoardController {
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteBoard(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, String> payload) {
+            @RequestBody Map<String, String> requestBody) {
+        
+        String writer = requestBody.get("writer");
+        String password = requestBody.get("password");
 
-        String password = payload.get("password");
-        if (password == null || password.isBlank()) {
-            return ResponseEntity.badRequest().body("비밀번호를 입력해주세요.");
+        if (writer == null || password == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                 .body("작성자와 비밀번호를 모두 입력해주세요.");
         }
 
-        boolean isDeleted = boardService.deleteBoard(id, password);
-        if (!isDeleted) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                                 .body("비밀번호가 일치하지 않거나 존재하지 않는 게시글입니다.");
+        String result = boardService.deleteBoardWithRateLimit(id, writer, password);
+
+        if ("LOCKED".equals(result)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS) // 429 상태 코드
+                                 .body("비밀번호 5회 연속 실패로 1분간 삭제가 제한됩니다.");
         }
+
+        if ("FORBIDDEN".equals(result)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN) // 403 상태 코드
+                                 .body("작성자 또는 비밀번호가 일치하지 않습니다.");
+        }
+
         return ResponseEntity.ok("삭제되었습니다.");
     }
 }
